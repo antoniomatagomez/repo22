@@ -1,0 +1,36 @@
+{
+	"name": "CRM_BV_INIT",
+	"properties": {
+		"description": "DV_NAME: crm_dv - Release: crm_dv_R5_Main(5) - Comment: crm_dv_R5_Main - Release date: 2024/11/27 14:03:36",
+		"activities": [
+{"name": "wait_for_src", "type": "Until", "dependsOn": [], "typeProperties": {"timeout": "7.00:00:00", "activities": [{"name": "Wait_10s", "type": "Wait", "policy": null, "dependsOn": [], "typeProperties": {"waitTimeInSeconds": 10}, "userProperties": [], "linkedServiceName": null}, {"name": "bv_check_running_src", "type": "DatabricksNotebook", "policy": {"retry": 0, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "Wait_10s", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/FMC/bv_check_running_src_crm_bv_init.scala"}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}}], "expression": {"type": "Expression", "value": "@equals('Succeeded', coalesce(activity('bv_check_running_src')?.status, 'null'))"}}, "userProperties": []},
+
+{"name": "bv_check_src", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "wait_for_src", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/FMC/bv_check_src_crm_bv_init.scala"}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "set_fmc_bv_mtd_init", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "bv_check_src", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/INIT/FLOW_MANAGEMENT_CONTROL_LAYER/set_fmc_mtd_bv_init_crm_dv.sql", "baseParameters": {"run_id": "@pipeline().RunId", "dv_load_date": "@if(equals('',pipeline().parameters.load_date), pipeline().TriggerTime, pipeline().parameters.load_date)", "pipeline_name": "CRM_BV_INIT"}}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "business_vault_layer_2_grp_1", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "set_fmc_bv_mtd_init", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/FMC/crm_bv_init_business_vault_layer_2_grp_1.scala"}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "business_vault_layer_2_grp_2", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "set_fmc_bv_mtd_init", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/FMC/crm_bv_init_business_vault_layer_2_grp_2.scala"}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "business_vault_layer_2_grp_3", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "set_fmc_bv_mtd_init", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/FMC/crm_bv_init_business_vault_layer_2_grp_3.scala"}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "set_failure_grp_1", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "business_vault_layer_2_grp_1", "dependencyConditions": ["Failed"]}], "typeProperties": {"notebookPath": "/Shared/crm/ALL/FLOW_MANAGEMENT_CONTROL_LAYER/fmc_upd_run_status_bv_crm_dv.sql", "baseParameters": {"success_flag": "0"}}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "set_failure_grp_2", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "business_vault_layer_2_grp_2", "dependencyConditions": ["Failed"]}], "typeProperties": {"notebookPath": "/Shared/crm/ALL/FLOW_MANAGEMENT_CONTROL_LAYER/fmc_upd_run_status_bv_crm_dv.sql", "baseParameters": {"success_flag": "0"}}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "set_failure_grp_3", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "business_vault_layer_2_grp_3", "dependencyConditions": ["Failed"]}], "typeProperties": {"notebookPath": "/Shared/crm/ALL/FLOW_MANAGEMENT_CONTROL_LAYER/fmc_upd_run_status_bv_crm_dv.sql", "baseParameters": {"success_flag": "0"}}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}},
+
+{"name": "set_success", "type": "DatabricksNotebook", "policy": {"retry": 2, "timeout": "7.00:00:00", "secureInput": false, "secureOutput": false, "retryIntervalInSeconds": 30}, "dependsOn": [{"activity": "business_vault_layer_2_grp_1", "dependencyConditions": ["Succeeded"]}, {"activity": "business_vault_layer_2_grp_2", "dependencyConditions": ["Succeeded"]}, {"activity": "business_vault_layer_2_grp_3", "dependencyConditions": ["Succeeded"]}], "typeProperties": {"notebookPath": "/Shared/crm/ALL/FLOW_MANAGEMENT_CONTROL_LAYER/fmc_upd_run_status_bv_crm_dv.sql", "baseParameters": {"success_flag": "1"}}, "userProperties": [], "linkedServiceName": {"type": "LinkedServiceReference", "referenceName": "PS_Databricks"}}
+
+		],
+		"concurrency": 1,
+		"parameters": {
+			"load_date": {
+				"type": "String",
+				"defaultValue": "2024-11-21T19:00:00Z"
+			}
+		},
+		"annotations": ["VaultSpeed", "crm_dv"]
+	}
+}
